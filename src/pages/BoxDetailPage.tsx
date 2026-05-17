@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Plus, X, Pencil, Chrome as Home, UserPlus, LayoutGrid, ChevronRight, QrCode, FlaskConical, ArrowUpFromLine, Edit3, Trash2, Table2, ExternalLink } from 'lucide-react';
+import { Plus, X, Pencil, Chrome as Home, UserPlus, LayoutGrid, ChevronRight, QrCode, FlaskConical, ArrowUpFromLine, Edit3, Trash2, Table2, ExternalLink, LogOut, CheckCircle2 } from 'lucide-react';
 import type { Box, Sample, SampleType, SampleStatus, UnitType } from '@/types';
 
 const SAMPLE_TYPES: SampleType[] = [
@@ -114,6 +114,7 @@ export function BoxDetailPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['box-samples', boxId] });
+      queryClient.invalidateQueries({ queryKey: ['box', boxId] });
       setSelectedIds(new Set());
       setEditingSample(null);
       setShowBulkEditDialog(false);
@@ -155,6 +156,24 @@ export function BoxDetailPage() {
     setSelectedIds(next);
   };
 
+  const handleSacarBulk = () => {
+    if (confirm(`¿Sacar ${selectedIds.size} muestras de esta caja? Se mantendrán en el inventario sin ubicación.`)) {
+      updateMutation.mutate({ 
+        ids: Array.from(selectedIds), 
+        updates: { box_id: null, position_row: null, position_column: null, position_label: null } 
+      });
+    }
+  };
+
+  const handleUsarBulk = () => {
+    if (confirm(`¿Marcar ${selectedIds.size} muestras como USADAS? Se retirarán de la caja y su estado cambiará a "usado".`)) {
+      updateMutation.mutate({ 
+        ids: Array.from(selectedIds), 
+        updates: { status: 'used', box_id: null, position_row: null, position_column: null, position_label: null } 
+      });
+    }
+  };
+
   const handleSacar = (sample: Sample) => {
     if (confirm(`¿Sacar muestra ${sample.sample_code}? Se marcará como "usada" e incrementará el contador de descongelaciones.`)) {
       updateMutation.mutate({ 
@@ -169,10 +188,6 @@ export function BoxDetailPage() {
       updateMutation.mutate({ 
         ids: [sample.id], 
         updates: { box_id: null, position_row: null, position_column: null, position_label: null } 
-      });
-      // Update occupancy
-      supabase.from('boxes').update({ occupancy: Math.max((box?.occupancy || 0) - 1, 0) }).eq('id', boxId!).then(() => {
-        queryClient.invalidateQueries({ queryKey: ['box', boxId] });
       });
     }
   };
@@ -300,11 +315,17 @@ export function BoxDetailPage() {
                 {selectedIds.size > 0 && (
                   <div className="bg-blue-50 px-6 py-3 border-b border-blue-100 flex items-center justify-between animate-in fade-in slide-in-from-top-1">
                     <div className="flex items-center gap-3">
-                      <div className="bg-blue-600 text-white px-2 py-0.5 rounded text-xs font-bold">{selectedIds.size}</div>
+                      <div className="bg-blue-600 text-white px-2.5 py-1 rounded-lg text-xs font-bold shadow-sm">{selectedIds.size}</div>
                       <span className="text-sm font-medium text-blue-900">muestras seleccionadas</span>
                     </div>
                     <div className="flex gap-2">
-                      <Button size="sm" onClick={() => { setFormData({}); setShowBulkEditDialog(true); }} className="bg-white text-blue-600 border-blue-200 hover:bg-blue-50">
+                      <Button size="sm" onClick={handleSacarBulk} className="bg-white text-amber-600 border-amber-200 hover:bg-amber-50 shadow-sm">
+                        <LogOut className="w-3.5 h-3.5 mr-1.5" /> Sacar
+                      </Button>
+                      <Button size="sm" onClick={handleUsarBulk} className="bg-white text-green-600 border-green-200 hover:bg-green-50 shadow-sm">
+                        <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" /> Usar
+                      </Button>
+                      <Button size="sm" onClick={() => { setFormData({}); setShowBulkEditDialog(true); }} className="bg-white text-blue-600 border-blue-200 hover:bg-blue-50 shadow-sm">
                         <Edit3 className="w-3.5 h-3.5 mr-1.5" /> Editar
                       </Button>
                       <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())} className="text-blue-600">
