@@ -1319,74 +1319,100 @@ export function BoxDetailPage() {
               </div>
 
               {/* Edit Form */}
-            {/* Sample Detail Dialog Content */}
-            <div className="space-y-4">
-              {formError && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg p-3">{formError}</p>}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1 col-span-2">
-                  <label className="text-sm font-medium text-gray-700">Código de muestra *</label>
-                  <Input value={form.sample_code} onChange={(e) => f('sample_code', e.target.value)} className="border-gray-300 font-mono" />
+              {/* Sample Detail Dialog Content */}
+              <div className="space-y-4">
+                {formError && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg p-3">{formError}</p>}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1 col-span-2">
+                    <label className="text-sm font-medium text-gray-700">Código de muestra *</label>
+                    <Input value={form.sample_code} onChange={(e) => f('sample_code', e.target.value)} className="border-gray-300 font-mono" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-sm font-medium text-gray-700">Código paciente</label>
+                    <Input value={form.patient_code} onChange={(e) => f('patient_code', e.target.value)} className="border-gray-300" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-sm font-medium text-gray-700">Sujeto</label>
+                    <Input value={form.subject_code} onChange={(e) => f('subject_code', e.target.value)} className="border-gray-300" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-sm font-medium text-gray-700">Proyecto</label>
+                    <Input value={form.project} onChange={(e) => f('project', e.target.value)} className="border-gray-300" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-sm font-medium text-gray-700">Concentración</label>
+                    <Input value={form.concentration} onChange={(e) => f('concentration', e.target.value)} className="border-gray-300" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="space-y-1 col-span-2">
+                    <label className="text-sm font-medium text-gray-700">Volumen</label>
+                    <Input type="number" value={form.volume} onChange={(e) => f('volume', e.target.value)} className="border-gray-300" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-sm font-medium text-gray-700">Unidad</label>
+                    <select value={form.units} onChange={(e) => f('units', e.target.value)} className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm">
+                      {UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-sm font-medium text-gray-700">Tipo *</label>
+                    <select value={form.sample_type} onChange={(e) => f('sample_type', e.target.value)} className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm">
+                      {SAMPLE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-sm font-medium text-gray-700">Estado</label>
+                    <select value={form.status} onChange={(e) => f('status', e.target.value)} className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm">
+                      {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s] || s}</option>)}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-sm font-medium text-gray-700">Fecha extracción</label>
+                    <Input type="date" value={form.collection_date} onChange={(e) => f('collection_date', e.target.value)} className="border-gray-300" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-sm font-medium text-gray-700">Fecha congelación</label>
+                    <Input type="date" value={form.freeze_date} onChange={(e) => f('freeze_date', e.target.value)} className="border-gray-300" />
+                  </div>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-sm font-medium text-gray-700">Código paciente</label>
-                  <Input value={form.patient_code} onChange={(e) => f('patient_code', e.target.value)} className="border-gray-300" />
+                  <label className="text-sm font-medium text-gray-700">Notas</label>
+                  <Input value={form.notes} onChange={(e) => f('notes', e.target.value)} className="border-gray-300" />
                 </div>
-                <div className="space-y-1">
-                  <label className="text-sm font-medium text-gray-700">Sujeto</label>
-                  <Input value={form.subject_code} onChange={(e) => f('subject_code', e.target.value)} className="border-gray-300" />
+                <div className="flex gap-3 pt-2">
+                  <Button variant="outline" onClick={() => setShowDetailDialog(false)} className="flex-1">Cancelar</Button>
+                  <Button onClick={() => editSampleMutation.mutate(form)} className="flex-1 bg-blue-600 text-white hover:bg-blue-700">Guardar</Button>
                 </div>
-                <div className="space-y-1">
-                  <label className="text-sm font-medium text-gray-700">Proyecto</label>
-                  <Input value={form.project} onChange={(e) => f('project', e.target.value)} className="border-gray-300" />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-sm font-medium text-gray-700">Concentración</label>
-                  <Input value={form.concentration} onChange={(e) => f('concentration', e.target.value)} className="border-gray-300" />
+                <div className="flex gap-2 pt-2 border-t mt-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      if (confirm(`¿Sacar muestra ${selectedSample.sample_code}? Se marcará como "en uso" y se añadirá una descongelación.`)) {
+                        sacarMuestraMutation.mutate(selectedSample);
+                      }
+                    }}
+                    disabled={sacarMuestraMutation.isPending}
+                    className="flex-1 border-amber-200 text-amber-600 hover:bg-amber-50"
+                  >
+                    <ArrowUpFromLine className="w-4 h-4 mr-2" /> Sacar
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      if (confirm('¿Quitar muestra de esta posición? La muestra se mantendrá en el inventario sin posición asignada.')) {
+                        removeSampleMutation.mutate(selectedSample.id);
+                      }
+                    }}
+                    disabled={removeSampleMutation.isPending}
+                    className="flex-1 border-red-200 text-red-500 hover:bg-red-50"
+                  >
+                    <X className="w-4 h-4 mr-2" /> Quitar posición
+                  </Button>
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-3">
-                <div className="space-y-1 col-span-2">
-                  <label className="text-sm font-medium text-gray-700">Volumen</label>
-                  <Input type="number" value={form.volume} onChange={(e) => f('volume', e.target.value)} className="border-gray-300" />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-sm font-medium text-gray-700">Unidad</label>
-                  <select value={form.units} onChange={(e) => f('units', e.target.value)} className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm">
-                    {UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
-                  </select>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-sm font-medium text-gray-700">Tipo *</label>
-                  <select value={form.sample_type} onChange={(e) => f('sample_type', e.target.value)} className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm">
-                    {SAMPLE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label className="text-sm font-medium text-gray-700">Estado</label>
-                  <select value={form.status} onChange={(e) => f('status', e.target.value)} className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm">
-                    {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s] || s}</option>)}
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label className="text-sm font-medium text-gray-700">Fecha extracción</label>
-                  <Input type="date" value={form.collection_date} onChange={(e) => f('collection_date', e.target.value)} className="border-gray-300" />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-sm font-medium text-gray-700">Fecha congelación</label>
-                  <Input type="date" value={form.freeze_date} onChange={(e) => f('freeze_date', e.target.value)} className="border-gray-300" />
-                </div>
-              </div>
-              <div className="space-y-1">
-                <label className="text-sm font-medium text-gray-700">Notas</label>
-                <Input value={form.notes} onChange={(e) => f('notes', e.target.value)} className="border-gray-300" />
-              </div>
-              <div className="flex gap-3 pt-2">
-                <Button variant="outline" onClick={() => setShowDetailDialog(false)} className="flex-1">Cancelar</Button>
-                <Button onClick={() => editSampleMutation.mutate(form)} className="flex-1 bg-blue-600 text-white hover:bg-blue-700">Guardar</Button>
-              </div>
-            </div>
 
             </div>
           )}
