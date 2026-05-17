@@ -11,7 +11,7 @@ import { exportToExcel } from '@/lib/export';
 import { 
   Search, Download, Edit3, Filter, X, ChevronDown, ChevronUp, 
   FlaskConical, Thermometer, Package2, Calendar, User, Tag, Info,
-  MapPin, History, ExternalLink
+  MapPin, History, ExternalLink, LogOut, CheckCircle2, ArrowUpFromLine, Trash2
 } from 'lucide-react';
 import type { Sample, SampleType, SampleStatus, UnitType, Freezer, Box } from '@/types';
 
@@ -117,6 +117,24 @@ export function SamplesPage() {
       setEditingSample(null);
     }
   });
+
+  const handleSacarBulk = () => {
+    if (confirm(`¿Sacar ${selected.size} muestras de sus cajas? Se mantendrán en el inventario sin ubicación.`)) {
+      updateMutation.mutate({ 
+        ids: Array.from(selected), 
+        updates: { box_id: null, position_row: null, position_column: null, position_label: null } 
+      });
+    }
+  };
+
+  const handleUsarBulk = () => {
+    if (confirm(`¿Marcar ${selected.size} muestras como USADAS? Se retirarán de sus cajas y su estado cambiará a "usado".`)) {
+      updateMutation.mutate({ 
+        ids: Array.from(selected), 
+        updates: { status: 'used', box_id: null, position_row: null, position_column: null, position_label: null } 
+      });
+    }
+  };
 
   const handleEditClick = (sample: Sample) => {
     setEditingSample(sample);
@@ -267,16 +285,22 @@ export function SamplesPage() {
 
         {/* Acciones masivas */}
         {selected.size > 0 && (
-          <div className="bg-blue-50 p-4 rounded-xl border border-blue-200 flex items-center justify-between shadow-sm">
+          <div className="bg-blue-50 p-4 rounded-xl border border-blue-200 flex items-center justify-between shadow-sm animate-in fade-in slide-in-from-top-1">
             <div className="flex items-center gap-3">
               <div className="bg-blue-600 text-white px-2.5 py-1 rounded-lg text-xs font-bold shadow-sm">{selected.size}</div>
-              <span className="text-sm font-medium text-blue-900">muestras seleccionadas para edición masiva</span>
+              <span className="text-sm font-medium text-blue-900">muestras seleccionadas</span>
             </div>
             <div className="flex gap-2">
-              <Button size="sm" onClick={handleBulkEdit} className="bg-blue-600 hover:bg-blue-700 shadow-sm">
-                <Edit3 className="w-4 h-4 mr-2" /> Editar campos
+              <Button size="sm" onClick={handleSacarBulk} className="bg-white text-amber-600 border-amber-200 hover:bg-amber-50 shadow-sm">
+                <LogOut className="w-3.5 h-3.5 mr-1.5" /> Sacar de caja
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())} className="text-blue-600 hover:bg-blue-100">
+              <Button size="sm" onClick={handleUsarBulk} className="bg-white text-green-600 border-green-200 hover:bg-green-50 shadow-sm">
+                <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" /> Marcar como usada
+              </Button>
+              <Button size="sm" onClick={handleBulkEdit} className="bg-white text-blue-600 border-blue-200 hover:bg-blue-50 shadow-sm">
+                <Edit3 className="w-3.5 h-3.5 mr-1.5" /> Editar campos
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())} className="text-blue-600">
                 Cancelar
               </Button>
             </div>
@@ -321,7 +345,7 @@ export function SamplesPage() {
                   </tr>
                 ) : (
                   filtered.map((s) => (
-                    <tr key={s.id} className="hover:bg-blue-50/30 transition-colors group">
+                    <tr key={s.id} className={`hover:bg-blue-50/30 transition-colors group ${selected.has(s.id) ? 'bg-blue-50/50' : ''}`}>
                       <td className="p-4">
                         <input 
                           type="checkbox" 
@@ -406,8 +430,8 @@ export function SamplesPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-6">
             {!showBulkDialog && (
               <div className="space-y-1.5 col-span-2">
-                <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Código de muestra (Solo lectura)</label>
-                <Input value={formData.sample_code} disabled className="bg-gray-50 font-mono font-bold text-gray-500" />
+                <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Código de muestra</label>
+                <Input value={formData.sample_code || ''} onChange={(e) => f('sample_code', e.target.value)} className="bg-white font-mono font-bold text-blue-600" />
               </div>
             )}
 
@@ -417,7 +441,7 @@ export function SamplesPage() {
             </div>
             <div className="space-y-1.5">
               <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Sujeto</label>
-              <Input value={formData.subject_code || ''} onChange={(e) => f('subject_code', e.target.value)} placeholder="Código sujeto" className="bg-white" />
+              <Input value={(formData as any).subject_code || ''} onChange={(e) => f('subject_code', e.target.value)} placeholder="Código sujeto" className="bg-white" />
             </div>
             <div className="space-y-1.5">
               <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Proyecto</label>
@@ -456,7 +480,7 @@ export function SamplesPage() {
             </div>
             <div className="space-y-1.5">
               <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Concentración</label>
-              <Input value={formData.concentration || ''} onChange={(e) => f('concentration', e.target.value)} placeholder="Ej: 50 ng/µL" className="bg-white" />
+              <Input value={(formData as any).concentration || ''} onChange={(e) => f('concentration', e.target.value)} placeholder="Ej: 50 ng/µL" className="bg-white" />
             </div>
             <div className="space-y-1.5">
               <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Máx. Descongelaciones</label>
@@ -472,7 +496,26 @@ export function SamplesPage() {
             </div>
           </div>
 
-          <div className="flex gap-3 mt-8 pt-5 border-t border-gray-100">
+          {!showBulkDialog && editingSample && (
+            <div className="flex gap-2 mt-6 pt-5 border-t border-gray-100">
+              <Button variant="outline" onClick={() => {
+                if (confirm(`¿Sacar muestra ${editingSample.sample_code}? Se mantendrá en el inventario sin ubicación.`)) {
+                  updateMutation.mutate({ ids: [editingSample.id], updates: { box_id: null, position_row: null, position_column: null, position_label: null } });
+                }
+              }} className="flex-1 border-amber-200 text-amber-600 hover:bg-amber-50">
+                <ArrowUpFromLine className="w-4 h-4 mr-2" /> Sacar de caja
+              </Button>
+              <Button variant="outline" onClick={() => {
+                if (confirm(`¿Marcar muestra ${editingSample.sample_code} como USADA? Se retirará de la caja.`)) {
+                  updateMutation.mutate({ ids: [editingSample.id], updates: { status: 'used', box_id: null, position_row: null, position_column: null, position_label: null } });
+                }
+              }} className="flex-1 border-red-200 text-red-500 hover:bg-red-50">
+                <Trash2 className="w-4 h-4 mr-2" /> Marcar usada
+              </Button>
+            </div>
+          )}
+
+          <div className="flex gap-3 mt-6 pt-5 border-t border-gray-100">
             <Button variant="outline" onClick={() => { setEditingSample(null); setShowBulkDialog(false); }} className="flex-1 h-11">
               Cancelar
             </Button>
