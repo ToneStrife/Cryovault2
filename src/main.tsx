@@ -1,6 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
+import { HashRouter } from 'react-router-dom'; // <-- Cambiado aquí
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
 import App from './App';
 import './index.css';
@@ -21,11 +21,12 @@ if (!rootElement) {
 } else {
   createRoot(rootElement).render(
     <React.StrictMode>
-      <BrowserRouter basename="/Cryovault">
+      {/* Cambiado a HashRouter y quitado el basename */}
+      <HashRouter> 
         <QueryClientProvider client={queryClient}>
           <App />
         </QueryClientProvider>
-      </BrowserRouter>
+      </HashRouter>
     </React.StrictMode>
   );
 }
