@@ -1,57 +1,26 @@
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { AppLayout } from '@/components/AppLayout';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import {
-  DndContext, DragOverlay, closestCenter, MouseSensor, TouchSensor, useSensor, useSensors,
-  useDraggable, useDroppable,
-} from '@dnd-kit/core';
-import type { DragStartEvent, DragEndEvent } from '@dnd-kit/core';
-import {
-  ChevronLeft, Plus, Snowflake, MapPin, Thermometer, Pencil, Layers, Package, Upload, X, ChevronDown, ChevronRight, LogOut,
-} from 'lucide-react';
-import type { Freezer, Box as BoxType, Rack } from '@/types';
+import { DndContext, DragOverlay, closestCorners, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { ChevronLeft, Layers, Package, GripVertical, Plus } from 'lucide-react';
+import type { Freezer, Box as BoxType } from '@/types';
 
-interface BoxFormData {
-  name: string; description: string; rows: string; columns: string;
-  box_type: string; shelf_number: string; rack_id: string;
-}
-
-const emptyBoxForm: BoxFormData = { name: '', description: '', rows: '9', columns: '9', box_type: 'standard', shelf_number: '', rack_id: '' };
-
-function DraggableBoxCard({ box, freezerId, onEdit, onUnassign }: { box: BoxType; freezerId: string; onEdit: (b: BoxType) => void; onUnassign: (id: string) => void }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: box.id });
+function SortableBox({ box }: { box: BoxType }) {
+  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: box.id });
+  const style = { transform: CSS.Transform.toString(transform), transition };
   
   return (
-    <div
-      ref={setNodeRef}
-      {...listeners}
-      {...attributes}
-      className={`bg-white border border-gray-200 rounded-lg p-3 shadow-sm cursor-grab select-none active:cursor-grabbing touch-none ${isDragging ? 'opacity-30' : 'opacity-100'}`}
-      style={{ transform: isDragging ? 'scale(1.05)' : undefined }}
-    >
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-bold text-gray-900 truncate">{box.name}</span>
-        <div className="flex items-center">
-           <button onClick={(e) => { e.stopPropagation(); onUnassign(box.id); }} className="p-1 hover:bg-gray-100 rounded"><LogOut className="w-3 h-3 text-gray-400" /></button>
-           <button onClick={(e) => { e.stopPropagation(); onEdit(box); }} className="p-1 hover:bg-gray-100 rounded"><Pencil className="w-3 h-3 text-gray-400" /></button>
-        </div>
+    <div ref={setNodeRef} style={style} className="bg-white border p-3 rounded-lg shadow-sm flex items-center gap-3 mb-2">
+      <div {...attributes} {...listeners} className="cursor-grab text-gray-300"><GripVertical className="w-5 h-5" /></div>
+      <div className="flex-1">
+        <p className="font-medium text-sm">{box.name}</p>
+        <p className="text-xs text-gray-500">{box.rows}x{box.columns} • {box.occupancy} muestras</p>
       </div>
-    </div>
-  );
-}
-
-function DroppableZone({ id, children, label }: { id: string; children: React.ReactNode; label?: string }) {
-  const { setNodeRef, isOver } = useDroppable({ id });
-  return (
-    <div ref={setNodeRef} className={`p-3 rounded-xl transition-colors border-2 ${isOver ? 'bg-blue-50 border-blue-300' : 'border-dashed border-gray-200'}`}>
-      {label && <p className="text-[10px] font-bold text-gray-400 uppercase mb-2">{label}</p>}
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2">{children}</div>
     </div>
   );
 }
@@ -61,14 +30,8 @@ export function FreezerDetailPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [showDialog, setShowDialog] = useState(false);
-  const [editBox, setEditBox] = useState<BoxType | null>(null);
-  const [form, setForm] = useState<BoxFormData>(emptyBoxForm);
 
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 100, tolerance: 5 } })
-  );
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
   const { data: boxes = [] } = useQuery({
     queryKey: ['boxes', id],
@@ -80,42 +43,39 @@ export function FreezerDetailPage() {
   });
 
   const moveBox = useMutation({
-    mutationFn: async ({ boxId, shelfNumber, rackId }: { boxId: string; shelfNumber: number | null; rackId: string | null }) => {
-      await supabase.from('boxes').update({ shelf_number: shelfNumber, rack_id: rackId }).eq('id', boxId);
+    mutationFn: async ({ boxId, shelfNumber }: { boxId: string; shelfNumber: number | null }) => {
+      await supabase.from('boxes').update({ shelf_number: shelfNumber }).eq('id', boxId);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['boxes', id] }),
   });
 
-  const handleDragEnd = (e: DragEndEvent) => {
-    setActiveId(null);
-    const { active, over } = e;
+  const handleDragEnd = (event: any) => {
+    const { active, over } = event;
     if (!over) return;
-    const boxId = String(active.id);
-    const target = String(over.id);
-    
-    if (target.startsWith('shelf_')) moveBox.mutate({ boxId, shelfNumber: parseInt(target.replace('shelf_', '')), rackId: null });
-    else if (target === 'unassigned') moveBox.mutate({ boxId, shelfNumber: null, rackId: null });
+    const shelfNum = over.id === 'unassigned' ? null : parseInt(over.id.replace('shelf-', ''));
+    moveBox.mutate({ boxId: active.id, shelfNumber: shelfNum });
   };
 
   return (
     <AppLayout>
       <div className="p-8">
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={(e) => setActiveId(String(e.active.id))} onDragEnd={handleDragEnd}>
-          <div className="space-y-6">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <DroppableZone key={i + 1} id={`shelf_${i + 1}`} label={`Balda ${i + 1}`}>
-                {boxes.filter(b => b.shelf_number === i + 1).map(b => (
-                  <DraggableBoxCard key={b.id} box={b} freezerId={id!} onEdit={setEditBox} onUnassign={(bid) => moveBox.mutate({ boxId: bid, shelfNumber: null, rackId: null })} />
-                ))}
-              </DroppableZone>
+        <Link to="/freezers" className="flex items-center text-gray-500 mb-6"><ChevronLeft /> Volver</Link>
+        <DndContext sensors={sensors} collisionDetection={closestCorners} onDragEnd={handleDragEnd} onDragStart={(e) => setActiveId(e.active.id)}>
+          <div className="grid grid-cols-4 gap-6">
+            {[1, 2, 3].map((num) => (
+              <div key={num} id={`shelf-${num}`} className="bg-gray-100 p-4 rounded-xl">
+                <h3 className="font-bold mb-4 flex items-center gap-2"><Layers /> Balda {num}</h3>
+                <SortableContext items={boxes.filter(b => b.shelf_number === num).map(b => b.id)} strategy={verticalListSortingStrategy}>
+                  {boxes.filter(b => b.shelf_number === num).map(b => <SortableBox key={b.id} box={b} />)}
+                </SortableContext>
+              </div>
             ))}
-            <DroppableZone id="unassigned" label="Sin asignar">
-              {boxes.filter(b => !b.shelf_number).map(b => (
-                <DraggableBoxCard key={b.id} box={b} freezerId={id!} onEdit={setEditBox} onUnassign={() => {}} />
-              ))}
-            </DroppableZone>
+            <div id="unassigned" className="bg-gray-200 p-4 rounded-xl">
+              <h3 className="font-bold mb-4">Sin asignar</h3>
+              {boxes.filter(b => !b.shelf_number).map(b => <SortableBox key={b.id} box={b} />)}
+            </div>
           </div>
-          <DragOverlay>{activeId ? <div className="bg-blue-600 text-white p-3 rounded-lg shadow-xl cursor-grabbing">Moviendo...</div> : null}</DragOverlay>
+          <DragOverlay>{activeId ? <div className="bg-blue-500 text-white p-4 rounded shadow-lg">Arrastrando...</div> : null}</DragOverlay>
         </DndContext>
       </div>
     </AppLayout>
