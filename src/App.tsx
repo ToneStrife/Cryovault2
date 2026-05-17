@@ -8,10 +8,7 @@ import { FreezersPage } from '@/pages/FreezersPage';
 import { FreezerDetailPage } from '@/pages/FreezerDetailPage';
 import { BoxDetailPage } from '@/pages/BoxDetailPage';
 import { SamplesPage } from '@/pages/SamplesPage';
-import { SearchPage } from '@/pages/SearchPage';
-import { ReportsPage } from '@/pages/ReportsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
-import { UsersPage } from '@/pages/UsersPage';
 import { BoxesPage } from '@/pages/BoxesPage';
 import './App.css';
 
@@ -98,34 +95,10 @@ function AppRoutes() {
         }
       />
       <Route
-        path="/search"
-        element={
-          <ProtectedRoute>
-            <SearchPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/reports"
-        element={
-          <ProtectedRoute>
-            <ReportsPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
         path="/settings"
         element={
           <ProtectedRoute>
             <SettingsPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/users"
-        element={
-          <ProtectedRoute>
-            <UsersPage />
           </ProtectedRoute>
         }
       />
