@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { AppLayout } from '@/components/AppLayout';
@@ -10,7 +11,7 @@ import { exportToExcel } from '@/lib/export';
 import { 
   Search, Download, Edit3, Filter, X, ChevronDown, ChevronUp, 
   FlaskConical, Thermometer, Package2, Calendar, User, Tag, Info,
-  MapPin, History
+  MapPin, History, ExternalLink
 } from 'lucide-react';
 import type { Sample, SampleType, SampleStatus, UnitType, Freezer, Box } from '@/types';
 
@@ -59,7 +60,7 @@ export function SamplesPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('samples')
-        .select('*, boxes(name, freezer_id, freezers(name, location, room, building))')
+        .select('*, boxes(id, name, freezer_id, freezers(name, location, room, building))')
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data as any[];
@@ -361,10 +362,14 @@ export function SamplesPage() {
                       <td className="p-4">
                         {s.boxes ? (
                           <div className="flex flex-col">
-                            <div className="flex items-center gap-1 text-gray-900 font-medium">
-                              <Package2 className="w-3 h-3 text-gray-400" />
+                            <Link 
+                              to={`/freezers/${s.boxes.freezer_id}/box/${s.boxes.id}`}
+                              className="flex items-center gap-1 text-blue-600 font-medium hover:underline group/link"
+                            >
+                              <Package2 className="w-3 h-3 text-blue-400 group-hover/link:text-blue-600" />
                               {s.boxes.name}
-                            </div>
+                              <ExternalLink className="w-2.5 h-2.5 opacity-0 group-hover/link:opacity-100 transition-opacity" />
+                            </Link>
                             <div className="flex items-center gap-1 text-[10px] text-gray-400">
                               <MapPin className="w-2.5 h-2.5" />
                               {s.boxes.freezers?.name} · {s.position_label}
