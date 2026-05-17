@@ -194,7 +194,7 @@ export function BoxDetailPage() {
   const [showEditBoxDialog, setShowEditBoxDialog] = useState(false);
   const [showQrDialog, setShowQrDialog] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
-  const [isEditingSample, setIsEditingSample] = useState(false);
+  const [importTab, setImportTab] = useState<'upload' | 'template'>('upload');
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [importPreview, setImportPreview] = useState<ImportPreview | null>(null);
   const [importLoading, setImportLoading] = useState(false);
