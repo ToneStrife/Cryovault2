@@ -525,6 +525,7 @@ export function SamplesPage() {
                         </div>
                       </td>
                     </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
