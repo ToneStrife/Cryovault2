@@ -389,8 +389,8 @@ export function BoxDetailPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-6">
             {!showBulkEditDialog && (
               <div className="space-y-1.5 col-span-2">
-                <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Código de muestra (Solo lectura)</label>
-                <Input value={formData.sample_code} disabled className="bg-gray-50 font-mono font-bold text-gray-500" />
+                <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Código de muestra</label>
+                <Input value={formData.sample_code || ''} onChange={(e) => fb('sample_code', e.target.value)} className="bg-white font-mono font-bold text-blue-600" />
               </div>
             )}
 
