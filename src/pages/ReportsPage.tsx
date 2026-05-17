@@ -10,8 +10,10 @@ import { useAuditLogs } from '@/hooks/useAuditLogs';
 import { AuditLogDetailModal } from '@/components/AuditLogDetailModal';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { History, BarChart3, ClipboardList, Search } from 'lucide-react';
+import { History, BarChart3, ClipboardList, Search, Download, FileSpreadsheet } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { exportToExcel } from '@/lib/export';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
@@ -37,12 +39,30 @@ export function ReportsPage() {
     (log.profiles?.full_name || '').toLowerCase().includes(auditSearch.toLowerCase())
   );
 
+  const handleExportAudit = () => {
+    const exportData = filteredLogs.map(log => ({
+      Fecha: format(new Date(log.created_at), "dd/MM/yyyy HH:mm"),
+      Usuario: log.profiles?.full_name || 'Sistema',
+      Accion: log.action.toUpperCase(),
+      Entidad: log.entity_type.toUpperCase(),
+      ID_Entidad: log.entity_id,
+      Cambios: log.action === 'update' ? 'Ver detalle en app' : 'N/A'
+    }));
+    exportToExcel(exportData, `auditoria-cryovault-${format(new Date(), "yyyy-MM-dd")}`);
+  };
+
+  const handleExportInventory = () => {
+    exportToExcel(samples, `inventario-completo-${format(new Date(), "yyyy-MM-dd")}`);
+  };
+
   return (
     <AppLayout>
       <div className="p-8 space-y-8">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Informes y Auditoría</h1>
-          <p className="text-sm text-gray-500">Visualiza el estado del inventario y el historial de cambios.</p>
+        <div className="flex justify-between items-start">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">Informes y Auditoría</h1>
+            <p className="text-sm text-gray-500">Visualiza el estado del inventario y el historial de cambios.</p>
+          </div>
         </div>
 
         <Tabs defaultValue="inventory" className="space-y-6">
@@ -56,6 +76,12 @@ export function ReportsPage() {
           </TabsList>
 
           <TabsContent value="inventory" className="space-y-6">
+            <div className="flex justify-end">
+              <Button onClick={handleExportInventory} variant="outline" size="sm" className="bg-white">
+                <FileSpreadsheet className="w-4 h-4 mr-2 text-green-600" /> Exportar Inventario
+              </Button>
+            </div>
+            
             <InventoryReport samples={samples} />
             
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -72,18 +98,23 @@ export function ReportsPage() {
 
           <TabsContent value="audit">
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
+              <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <CardTitle className="text-sm font-medium flex items-center gap-2">
                   <ClipboardList className="w-4 h-4 text-blue-500" /> Historial de Actividad
                 </CardTitle>
-                <div className="relative w-64">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <Input 
-                    placeholder="Buscar en logs..." 
-                    value={auditSearch}
-                    onChange={(e) => setAuditSearch(e.target.value)}
-                    className="pl-9 h-9 text-sm"
-                  />
+                <div className="flex items-center gap-3 w-full md:w-auto">
+                  <div className="relative flex-1 md:w-64">
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    <Input 
+                      placeholder="Buscar en logs..." 
+                      value={auditSearch}
+                      onChange={(e) => setAuditSearch(e.target.value)}
+                      className="pl-9 h-9 text-sm"
+                    />
+                  </div>
+                  <Button onClick={handleExportAudit} variant="outline" size="sm" className="bg-white shrink-0">
+                    <Download className="w-4 h-4 mr-2" /> Exportar XLS
+                  </Button>
                 </div>
               </CardHeader>
               <CardContent>
@@ -104,7 +135,13 @@ export function ReportsPage() {
                           <tr key={i} className="animate-pulse"><td colSpan={5} className="p-4 bg-gray-50/50"></td></tr>
                         ))
                       ) : filteredLogs.length === 0 ? (
-                        <tr><td colSpan={5} className="p-8 text-center text-gray-400">No se encontraron registros</td></tr>
+                        <tr>
+                          <td colSpan={5} className="p-12 text-center">
+                            <History className="w-12 h-12 text-gray-200 mx-auto mb-3" />
+                            <p className="text-gray-500 font-medium">No hay registros de actividad</p>
+                            <p className="text-xs text-gray-400 mt-1">Realiza cambios en muestras o cajas para ver el historial.</p>
+                          </td>
+                        </tr>
                       ) : (
                         filteredLogs.map((log) => (
                           <tr key={log.id} className="hover:bg-gray-50 transition-colors">
@@ -114,11 +151,11 @@ export function ReportsPage() {
                             <td className="p-3 font-medium">{log.profiles?.full_name || 'Sistema'}</td>
                             <td className="p-3">
                               <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                                log.action === 'create' ? 'bg-green-100 text-green-700' :
+                                log.action === 'insert' || log.action === 'create' ? 'bg-green-100 text-green-700' :
                                 log.action === 'update' ? 'bg-blue-100 text-blue-700' :
                                 'bg-red-100 text-red-700'
                               }`}>
-                                {log.action}
+                                {log.action === 'insert' ? 'CREAR' : log.action.toUpperCase()}
                               </span>
                             </td>
                             <td className="p-3 text-gray-500 capitalize">{log.entity_type}</td>
