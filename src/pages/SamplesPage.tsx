@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
@@ -8,10 +8,9 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { exportToExcel } from '@/lib/export';
 import { 
-  Plus, Search, FlaskConical, Pencil, X, ChevronDown, Filter, Trash2, 
-  RotateCcw, CheckSquare, Square, Beaker, Archive, Thermometer, Package2, Download, Edit3
+  Plus, Search, X, ChevronDown, CheckSquare, Square, Download, Trash2, Edit3 
 } from 'lucide-react';
-import type { Sample, SampleType, SampleStatus, UnitType, Freezer, Box } from '@/types';
+import type { Sample, SampleType, SampleStatus } from '@/types';
 
 const STATUS_LABEL: Record<string, string> = {
   active: 'Activo', used: 'Usado', discarded: 'Descartado',
@@ -26,42 +25,14 @@ const STATUS_BADGE: Record<string, string> = {
   contaminated: 'bg-red-900/20 text-red-800',
 };
 
-const SAMPLE_TYPES: SampleType[] = ['tissue', 'blood', 'serum', 'plasma', 'urine', 'csf', 'saliva', 'dna', 'rna', 'protein', 'other'];
-const STATUSES: SampleStatus[] = ['active', 'used', 'discarded', 'archived', 'contaminated'];
-
-interface SampleFormData {
-  sample_code: string; patient_code: string; project: string;
-  sample_type: SampleType; subtype: string; volume: string; units: UnitType;
-  concentration: string; status: SampleStatus; freeze_date: string;
-  collection_date: string; max_thaws: string; notes: string;
-}
-
-const emptyForm: SampleFormData = {
-  sample_code: '', patient_code: '', project: '', sample_type: 'blood',
-  subtype: '', volume: '', units: 'mL', concentration: '', status: 'active',
-  freeze_date: '', collection_date: '', max_thaws: '3', notes: '',
-};
-
-interface Filters {
-  search: string; status: string; type: string; project: string; patient: string;
-  freezer_id: string; box_id: string; date_from: string; date_to: string; show_deleted: boolean;
-}
-
-const emptyFilters: Filters = {
-  search: '', status: '', type: '', project: '', patient: '',
-  freezer_id: '', box_id: '', date_from: '', date_to: '', show_deleted: false,
-};
-
 export function SamplesPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [filters, setFilters] = useState<Filters>(emptyFilters);
+  const [search, setSearch] = useState('');
   const [showDialog, setShowDialog] = useState(false);
-  const [editTarget, setEditTarget] = useState<Sample | null>(null);
-  const [form, setForm] = useState<SampleFormData>(emptyForm);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [showBulkDialog, setShowBulkDialog] = useState(false);
-  const [bulkActionType, setBulkActionType] = useState<'status' | 'project' | 'volume' | 'thaw' | null>(null);
+  const [bulkActionType, setBulkActionType] = useState<'status' | 'project' | null>(null);
   const [bulkValue, setBulkValue] = useState('');
 
   const { data: samples = [] } = useQuery({
@@ -73,22 +44,10 @@ export function SamplesPage() {
     enabled: !!user,
   });
 
-  const openCreate = () => {
-    setEditTarget(null);
-    setForm(emptyForm);
-    setShowDialog(true);
-  };
-
   const filtered = useMemo(() => {
-    const q = filters.search.toLowerCase();
-    return samples.filter((s: any) => {
-      if (!filters.show_deleted && s.deleted_at) return false;
-      if (filters.show_deleted && !s.deleted_at) return false;
-      return (!q || s.sample_code.toLowerCase().includes(q)) && 
-             (!filters.status || s.status === filters.status) &&
-             (!filters.type || s.sample_type === filters.type);
-    });
-  }, [samples, filters]);
+    const q = search.toLowerCase();
+    return samples.filter((s: any) => !q || s.sample_code.toLowerCase().includes(q));
+  }, [samples, search]);
 
   const bulkMutation = useMutation({
     mutationFn: async ({ ids, updates }: { ids: string[], updates: any }) => {
@@ -99,18 +58,18 @@ export function SamplesPage() {
       queryClient.invalidateQueries({ queryKey: ['samples'] });
       setSelected(new Set());
       setShowBulkDialog(false);
-      setBulkValue('');
     }
   });
 
-  const handleBulkSubmit = () => {
-    const ids = Array.from(selected);
-    let updates: any = {};
-    if (bulkActionType === 'status') updates = { status: bulkValue };
-    else if (bulkActionType === 'project') updates = { project: bulkValue };
-    else if (bulkActionType === 'volume') updates = { volume: parseFloat(bulkValue) };
-    
-    bulkMutation.mutate({ ids, updates });
+  const toggleSelect = (id: string) => {
+    const next = new Set(selected);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    setSelected(next);
+  };
+
+  const toggleAll = () => {
+    if (selected.size === filtered.length) setSelected(new Set());
+    else setSelected(new Set(filtered.map((s) => s.id)));
   };
 
   return (
@@ -122,26 +81,56 @@ export function SamplesPage() {
             <Button variant="outline" onClick={() => exportToExcel(filtered, 'muestras')}>
               <Download className="w-4 h-4 mr-2" /> Exportar
             </Button>
-            <Button onClick={openCreate}><Plus className="w-4 h-4 mr-2" /> Nueva</Button>
+            <Button onClick={() => setShowDialog(true)}><Plus className="w-4 h-4 mr-2" /> Nueva</Button>
           </div>
         </div>
 
+        <div className="mb-4 relative">
+          <Search className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
+          <Input className="pl-10" placeholder="Buscar por código..." value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+
         {selected.size > 0 && (
-          <div className="bg-blue-50 p-4 mb-4 rounded-lg flex items-center justify-between">
-            <span>{selected.size} seleccionadas</span>
+          <div className="bg-blue-50 p-4 mb-4 rounded-lg flex items-center justify-between border border-blue-100">
+            <span className="font-medium text-blue-900">{selected.size} muestras seleccionadas</span>
             <div className="flex gap-2">
-              <Button size="sm" onClick={() => { setBulkActionType('status'); setShowBulkDialog(true); }}>Estado</Button>
-              <Button size="sm" onClick={() => { setBulkActionType('project'); setShowBulkDialog(true); }}>Proyecto</Button>
+              <Button size="sm" variant="outline" onClick={() => { setBulkActionType('status'); setShowBulkDialog(true); }}>Cambiar Estado</Button>
+              <Button size="sm" variant="outline" onClick={() => { setBulkActionType('project'); setShowBulkDialog(true); }}>Cambiar Proyecto</Button>
             </div>
           </div>
         )}
 
+        <div className="bg-white rounded-lg border overflow-hidden">
+          <table className="w-full text-sm">
+            <thead className="bg-gray-50 border-b">
+              <tr>
+                <th className="p-3 w-10"><button onClick={toggleAll}>{selected.size === filtered.length && filtered.length > 0 ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}</button></th>
+                <th className="p-3 text-left">Código</th>
+                <th className="p-3 text-left">Tipo</th>
+                <th className="p-3 text-left">Estado</th>
+                <th className="p-3 text-left">Proyecto</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((s) => (
+                <tr key={s.id} className="border-b hover:bg-gray-50">
+                  <td className="p-3"><button onClick={() => toggleSelect(s.id)}>{selected.has(s.id) ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}</button></td>
+                  <td className="p-3 font-mono font-medium">{s.sample_code}</td>
+                  <td className="p-3 capitalize">{s.sample_type}</td>
+                  <td className="p-3"><span className={`px-2 py-1 rounded-full text-xs ${STATUS_BADGE[s.status]}`}>{STATUS_LABEL[s.status]}</span></td>
+                  <td className="p-3">{s.project || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
         <Dialog open={showBulkDialog} onOpenChange={setShowBulkDialog}>
-            <DialogContent>
-                <DialogHeader><DialogTitle>Acción masiva: {bulkActionType}</DialogTitle></DialogHeader>
-                <Input value={bulkValue} onChange={(e) => setBulkValue(e.target.value)} />
-                <Button onClick={handleBulkSubmit}>Aplicar</Button>
-            </DialogContent>
+          <DialogContent>
+            <DialogHeader><DialogTitle>Acción masiva: {bulkActionType}</DialogTitle></DialogHeader>
+            <Input value={bulkValue} onChange={(e) => setBulkValue(e.target.value)} placeholder={`Nuevo valor de ${bulkActionType}...`} />
+            <Button onClick={() => bulkMutation.mutate({ ids: Array.from(selected), updates: { [bulkActionType!]: bulkValue } })}>Confirmar</Button>
+          </DialogContent>
         </Dialog>
       </div>
     </AppLayout>
