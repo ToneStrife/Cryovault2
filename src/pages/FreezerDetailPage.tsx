@@ -10,7 +10,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import {
-  DndContext, DragOverlay, closestCenter, PointerSensor, useSensor, useSensors,
+  DndContext, DragOverlay, rectIntersection, PointerSensor, useSensor, useSensors,
   useDraggable, useDroppable,
 } from '@dnd-kit/core';
 import type { DragStartEvent, DragEndEvent } from '@dnd-kit/core';
@@ -58,7 +58,7 @@ function DraggableBoxCard({
       {...listeners}
       {...attributes}
       className={`group bg-white border border-gray-200 rounded-xl p-3 flex flex-col gap-2 cursor-grab active:cursor-grabbing touch-none transition-all
-        ${isDragging ? 'opacity-40 shadow-none' : 'hover:shadow-sm hover:border-gray-300'}`}
+        ${isDragging ? 'opacity-40 shadow-none scale-95' : 'hover:shadow-sm hover:border-gray-300'}`}
     >
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-2">
@@ -123,7 +123,7 @@ function DroppableZone({
   return (
     <div
       ref={setNodeRef}
-      className={`transition-colors ${isOver ? 'ring-2 ring-blue-400 ring-inset bg-blue-50/40 rounded-xl' : ''} ${className ?? ''}`}
+      className={`transition-all duration-200 ${isOver ? 'ring-2 ring-blue-400 ring-inset bg-blue-50/40 rounded-xl' : ''} ${className ?? ''}`}
     >
       {children}
     </div>
@@ -368,7 +368,7 @@ export function FreezerDetailPage() {
               {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-32 bg-gray-100 animate-pulse rounded-xl" />)}
             </div>
           ) : (
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+            <DndContext sensors={sensors} collisionDetection={rectIntersection} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
               <div className="space-y-4">
                 {shelves.map((shelfNum) => {
                   const shelfRacks = getRacksForShelf(shelfNum);
@@ -474,7 +474,7 @@ export function FreezerDetailPage() {
 
               <DragOverlay dropAnimation={null}>
                 {activeBox && (
-                  <div className="bg-white border-2 border-blue-400 rounded-xl p-3 shadow-xl w-48 rotate-2">
+                  <div className="bg-white border-2 border-blue-400 rounded-xl p-3 shadow-xl w-48 rotate-2 scale-105 opacity-90">
                     <p className="font-medium text-sm text-gray-900">{activeBox.name}</p>
                     <p className="text-xs text-gray-400">{activeBox.rows}×{activeBox.columns}</p>
                   </div>
