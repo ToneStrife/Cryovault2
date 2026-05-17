@@ -21,7 +21,7 @@ if (!rootElement) {
 } else {
   createRoot(rootElement).render(
     <React.StrictMode>
-      <BrowserRouter>
+      <BrowserRouter basename="/Cryovault">
         <QueryClientProvider client={queryClient}>
           <App />
         </QueryClientProvider>
