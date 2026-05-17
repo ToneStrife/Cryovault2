@@ -33,13 +33,13 @@ function getTempLabel(temp: number) {
 }
 
 function getOccupancyColor(pct: number) {
-  if (pct >= 90) return 'bg-red-100 text-red-700';
-  if (pct >= 60) return 'bg-orange-100 text-orange-700';
-  if (pct >= 30) return 'bg-yellow-100 text-yellow-700';
-  return 'bg-green-100 text-green-700';
+  if (pct >= 90) return 'bg-red-500';
+  if (pct >= 60) return 'bg-orange-500';
+  if (pct >= 30) return 'bg-yellow-500';
+  return 'bg-green-500';
 }
 
-// ── Draggable box card ────────────────────────────────────────────────────────
+// ── Draggable box card (SIMPLIFIED) ──────────────────────────────────────────
 function DraggableBoxCard({
   box, freezerId, onEdit, onUnassign,
 }: {
@@ -57,54 +57,41 @@ function DraggableBoxCard({
       ref={setNodeRef}
       {...listeners}
       {...attributes}
-      className={`group bg-white border border-gray-200 rounded-xl p-3 flex flex-col gap-2 cursor-grab active:cursor-grabbing touch-none transition-all
-        ${isDragging ? 'opacity-40 shadow-none scale-95' : 'hover:shadow-sm hover:border-gray-300'}`}
+      className={`group bg-white border border-gray-200 rounded-lg p-2.5 flex flex-col gap-2 cursor-grab active:cursor-grabbing touch-none transition-all
+        ${isDragging ? 'opacity-40 shadow-none scale-95' : 'hover:shadow-md hover:border-blue-200'}`}
     >
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-2">
-          {box.image_url && (
-            <img src={box.image_url} alt={box.name} className="w-8 h-8 rounded object-cover border border-gray-200 flex-shrink-0" />
-          )}
-          <div>
-            <p className="font-medium text-sm text-gray-900 leading-tight">{box.name}</p>
-            <p className="text-gray-400 text-xs mt-0.5">{box.rows}×{box.columns}</p>
-          </div>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className={`w-2 h-2 rounded-full flex-shrink-0 ${getOccupancyColor(pct)}`} />
+          <p className="font-semibold text-xs text-gray-900 truncate">{box.name}</p>
         </div>
         <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
           <button
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => { e.stopPropagation(); onUnassign(box.id); }}
-            className="p-1 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded transition-colors"
-            title="Sacar de balda"
+            className="p-1 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded"
           >
-            <LogOut className="w-3.5 h-3.5" />
+            <LogOut className="w-3 h-3" />
           </button>
           <button
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => { e.stopPropagation(); onEdit(box); }}
-            className="p-1 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded transition-colors"
-            title="Editar caja"
+            className="p-1 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded"
           >
-            <Pencil className="w-3.5 h-3.5" />
+            <Pencil className="w-3 h-3" />
           </button>
         </div>
       </div>
 
-      <div className="grid gap-0.5" style={{ gridTemplateColumns: `repeat(${Math.min(box.columns, 9)}, 1fr)` }}>
-        {Array.from({ length: Math.min(box.rows * box.columns, 81) }).map((_, idx) => (
-          <div key={idx} className={`aspect-square rounded-sm ${idx < box.occupancy ? 'bg-green-400' : 'bg-gray-100'}`} />
-        ))}
-      </div>
-
-      <div className="flex items-center justify-between">
-        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${getOccupancyColor(pct)}`}>{pct}% llena</span>
+      <div className="flex items-center justify-between mt-1">
+        <span className="text-[10px] text-gray-400 font-medium">{box.occupancy}/{total}</span>
         <Link
           to={`/freezers/${freezerId}/box/${box.id}`}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => e.stopPropagation()}
-          className="text-xs text-blue-600 hover:text-blue-800 flex items-center gap-1"
+          className="text-[10px] text-blue-600 hover:underline font-bold"
         >
-          Abrir <Grid3X3 className="w-3 h-3" />
+          ABRIR
         </Link>
       </div>
     </div>
@@ -245,7 +232,13 @@ export function FreezerDetailPage() {
 
   const moveBoxMutation = useMutation({
     mutationFn: async ({ boxId, shelfNumber, rackId }: { boxId: string; shelfNumber: number | null; rackId: string | null }) => {
-      const { error } = await (supabase.from('boxes') as any).update({ shelf_number: shelfNumber, rack_id: rackId }).eq('id', boxId);
+      // Ensure types are correct for Supabase (int for shelf, uuid for rack)
+      const { error } = await (supabase.from('boxes') as any)
+        .update({ 
+          shelf_number: shelfNumber, 
+          rack_id: rackId 
+        })
+        .eq('id', boxId);
       if (error) throw error;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['boxes', id] }),
@@ -404,7 +397,7 @@ export function FreezerDetailPage() {
                                       Arrastra una caja aquí
                                     </div>
                                   ) : (
-                                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+                                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
                                       {rackBoxes.map((box) => (
                                         <DraggableBoxCard key={box.id} box={box} freezerId={id!} onEdit={openEdit} onUnassign={handleUnassign} />
                                       ))}
@@ -424,7 +417,7 @@ export function FreezerDetailPage() {
                                     {shelfRacks.length === 0 ? 'Sin cajas — arrastra aquí' : 'Sin cajas directas'}
                                   </div>
                                 ) : (
-                                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+                                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
                                     {directBoxes.map((box) => (
                                       <DraggableBoxCard key={box.id} box={box} freezerId={id!} onEdit={openEdit} onUnassign={handleUnassign} />
                                     ))}
@@ -453,7 +446,7 @@ export function FreezerDetailPage() {
                         </div>
                       </div>
                     ) : (
-                      <div className="p-5 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+                      <div className="p-5 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
                         {unassigned.map((box) => (
                           <DraggableBoxCard key={box.id} box={box} freezerId={id!} onEdit={openEdit} onUnassign={handleUnassign} />
                         ))}
@@ -474,9 +467,9 @@ export function FreezerDetailPage() {
 
               <DragOverlay dropAnimation={null}>
                 {activeBox && (
-                  <div className="bg-white border-2 border-blue-400 rounded-xl p-3 shadow-xl w-48 rotate-2 scale-105 opacity-90">
-                    <p className="font-medium text-sm text-gray-900">{activeBox.name}</p>
-                    <p className="text-xs text-gray-400">{activeBox.rows}×{activeBox.columns}</p>
+                  <div className="bg-white border-2 border-blue-400 rounded-lg p-2 shadow-xl w-40 rotate-2 scale-105 opacity-90">
+                    <p className="font-bold text-[10px] text-gray-900 truncate">{activeBox.name}</p>
+                    <p className="text-[9px] text-gray-400">{activeBox.rows}×{activeBox.columns}</p>
                   </div>
                 )}
               </DragOverlay>
