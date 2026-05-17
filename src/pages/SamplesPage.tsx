@@ -453,6 +453,7 @@ export function SamplesPage() {
                   </tr>
                 </thead>
                 <tbody>
+                  {filtered.map(s => (
                     <tr key={s.id} onClick={() => openEdit(s)} className={`border-b border-gray-50 hover:bg-blue-50/20 transition-colors cursor-pointer ${s.deleted_at ? 'opacity-60' : ''}`}>
                       <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                         <button onClick={() => toggleSelect(s.id)}>
