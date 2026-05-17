@@ -2,11 +2,16 @@ import { useState } from 'react';
 import { AppLayout } from '@/components/AppLayout';
 import { useAuditLogs } from '@/hooks/useAuditLogs';
 import { AuditLogDetailModal } from '@/components/AuditLogDetailModal';
+import { useSamples } from '@/hooks/useSamples';
+import { InventoryReport } from '@/components/reports/InventoryReport';
+import { TypeReport } from '@/components/reports/TypeReport';
+import { StatusReport } from '@/components/reports/StatusReport';
 
 export function ReportsPage() {
   const [activeTab, setActiveTab] = useState(0);
   const [selectedLog, setSelectedLog] = useState<any>(null);
   const { data: logs = [] } = useAuditLogs();
+  const { samples = [] } = useSamples();
 
   const TABS = ['Inventario', 'Por tipo', 'Por estado', 'Auditoría'];
 
@@ -16,12 +21,15 @@ export function ReportsPage() {
         <h1 className="text-2xl font-bold mb-6">Informes</h1>
         <div className="flex gap-4 mb-6">
           {TABS.map((tab, i) => (
-            <button key={tab} onClick={() => setActiveTab(i)} className={`px-4 py-2 ${activeTab === i ? 'border-b-2 border-blue-600 font-bold' : ''}`}>
+            <button key={tab} onClick={() => setActiveTab(i)} className={`px-4 py-2 ${activeTab === i ? 'border-b-2 border-blue-600 font-bold' : 'text-gray-500'}`}>
               {tab}
             </button>
           ))}
         </div>
 
+        {activeTab === 0 && <InventoryReport samples={samples} />}
+        {activeTab === 1 && <TypeReport samples={samples} />}
+        {activeTab === 2 && <StatusReport samples={samples} />}
         {activeTab === 3 && (
           <div className="bg-white rounded-xl shadow p-4">
             <table className="w-full text-sm">
@@ -31,7 +39,7 @@ export function ReportsPage() {
                   <th className="p-2">Usuario</th>
                   <th className="p-2">Acción</th>
                   <th className="p-2">Entidad</th>
-                  <th className="p-2">Acción</th>
+                  <th className="p-2">Detalle</th>
                 </tr>
               </thead>
               <tbody>
