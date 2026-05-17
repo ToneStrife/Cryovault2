@@ -31,7 +31,6 @@ export function SamplesPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   
-  // Filtros
   const [search, setSearch] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [filters, setFilters] = useState({
@@ -48,7 +47,6 @@ export function SamplesPage() {
   const [editingSample, setEditingSample] = useState<Sample | null>(null);
   const [formData, setFormData] = useState<Partial<Sample>>({});
 
-  // Data fetching
   const { data: samples = [], isLoading } = useQuery({
     queryKey: ['samples'],
     queryFn: async () => {
@@ -100,7 +98,7 @@ export function SamplesPage() {
   };
 
   const handleBulkEdit = () => {
-    setFormData({}); // Empezar limpio para masivo
+    setFormData({});
     setShowBulkDialog(true);
   };
 
@@ -121,7 +119,6 @@ export function SamplesPage() {
           </div>
         </div>
 
-        {/* Búsqueda y Filtros */}
         <div className="bg-white p-4 rounded-xl border shadow-sm space-y-4">
           <div className="flex gap-2">
             <div className="relative flex-1">
@@ -130,7 +127,7 @@ export function SamplesPage() {
                 placeholder="Buscar por código o paciente..." 
                 value={search} 
                 onChange={(e) => setSearch(e.target.value)} 
-                className="pl-10"
+                className="pl-10 bg-white"
               />
             </div>
             <Button variant="outline" onClick={() => setShowAdvanced(!showAdvanced)}>
@@ -144,7 +141,7 @@ export function SamplesPage() {
               <div className="space-y-1">
                 <label className="text-xs font-medium text-gray-500">Tipo de muestra</label>
                 <select 
-                  className="w-full p-2 border rounded-lg text-sm"
+                  className="w-full p-2 border rounded-lg text-sm bg-white text-gray-900"
                   value={filters.type}
                   onChange={(e) => setFilters({...filters, type: e.target.value})}
                 >
@@ -155,7 +152,7 @@ export function SamplesPage() {
               <div className="space-y-1">
                 <label className="text-xs font-medium text-gray-500">Estado</label>
                 <select 
-                  className="w-full p-2 border rounded-lg text-sm"
+                  className="w-full p-2 border rounded-lg text-sm bg-white text-gray-900"
                   value={filters.status}
                   onChange={(e) => setFilters({...filters, status: e.target.value})}
                 >
@@ -169,13 +166,13 @@ export function SamplesPage() {
                   placeholder="Filtrar por proyecto..." 
                   value={filters.project}
                   onChange={(e) => setFilters({...filters, project: e.target.value})}
-                  className="text-sm"
+                  className="text-sm bg-white"
                 />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-medium text-gray-500">Congelador</label>
                 <select 
-                  className="w-full p-2 border rounded-lg text-sm"
+                  className="w-full p-2 border rounded-lg text-sm bg-white text-gray-900"
                   value={filters.freezer}
                   onChange={(e) => setFilters({...filters, freezer: e.target.value})}
                 >
@@ -187,9 +184,8 @@ export function SamplesPage() {
           )}
         </div>
 
-        {/* Acciones masivas */}
         {selected.size > 0 && (
-          <div className="bg-blue-50 p-4 rounded-xl border border-blue-200 flex items-center justify-between animate-in fade-in slide-in-from-top-2">
+          <div className="bg-blue-50 p-4 rounded-xl border border-blue-200 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="bg-blue-600 text-white px-2 py-1 rounded text-xs font-bold">{selected.size}</div>
               <span className="text-sm font-medium text-blue-900">muestras seleccionadas</span>
@@ -205,7 +201,6 @@ export function SamplesPage() {
           </div>
         )}
 
-        {/* Tabla */}
         <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -282,7 +277,6 @@ export function SamplesPage() {
         </div>
       </div>
 
-      {/* DIÁLOGO DE EDICIÓN (ÚNICA Y MASIVA) */}
       <Dialog 
         open={!!editingSample || showBulkDialog} 
         onOpenChange={(open) => { if (!open) { setEditingSample(null); setShowBulkDialog(false); } }}
@@ -299,7 +293,6 @@ export function SamplesPage() {
           </DialogHeader>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-            {/* Solo mostramos el código si es edición única */}
             {!showBulkDialog && (
               <div className="space-y-1 col-span-2">
                 <label className="text-xs font-bold text-gray-500 uppercase">Código de muestra (No editable)</label>
@@ -309,42 +302,42 @@ export function SamplesPage() {
 
             <div className="space-y-1">
               <label className="text-xs font-bold text-gray-500 uppercase">Paciente</label>
-              <Input value={formData.patient_code || ''} onChange={(e) => f('patient_code', e.target.value)} placeholder="Código paciente" />
+              <Input value={formData.patient_code || ''} onChange={(e) => f('patient_code', e.target.value)} placeholder="Código paciente" className="bg-white" />
             </div>
             <div className="space-y-1">
               <label className="text-xs font-bold text-gray-500 uppercase">Sujeto</label>
-              <Input value={formData.subject_code || ''} onChange={(e) => f('subject_code', e.target.value)} placeholder="Código sujeto" />
+              <Input value={formData.subject_code || ''} onChange={(e) => f('subject_code', e.target.value)} placeholder="Código sujeto" className="bg-white" />
             </div>
             <div className="space-y-1">
               <label className="text-xs font-bold text-gray-500 uppercase">Proyecto</label>
-              <Input value={formData.project || ''} onChange={(e) => f('project', e.target.value)} placeholder="Nombre del proyecto" />
+              <Input value={formData.project || ''} onChange={(e) => f('project', e.target.value)} placeholder="Nombre del proyecto" className="bg-white" />
             </div>
             <div className="space-y-1">
               <label className="text-xs font-bold text-gray-500 uppercase">Estado</label>
-              <select value={formData.status || ''} onChange={(e) => f('status', e.target.value)} className="w-full p-2 border rounded-lg text-sm">
+              <select value={formData.status || ''} onChange={(e) => f('status', e.target.value)} className="w-full p-2 border rounded-lg text-sm bg-white text-gray-900">
                 <option value="">Sin cambios</option>
                 {STATUSES.map(s => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
               </select>
             </div>
             <div className="space-y-1">
               <label className="text-xs font-bold text-gray-500 uppercase">Tipo de muestra</label>
-              <select value={formData.sample_type || ''} onChange={(e) => f('sample_type', e.target.value)} className="w-full p-2 border rounded-lg text-sm">
+              <select value={formData.sample_type || ''} onChange={(e) => f('sample_type', e.target.value)} className="w-full p-2 border rounded-lg text-sm bg-white text-gray-900">
                 <option value="">Sin cambios</option>
                 {SAMPLE_TYPES.map(t => <option key={t} value={t}>{t.toUpperCase()}</option>)}
               </select>
             </div>
             <div className="space-y-1">
               <label className="text-xs font-bold text-gray-500 uppercase">Subtipo</label>
-              <Input value={formData.subtype || ''} onChange={(e) => f('subtype', e.target.value)} placeholder="Ej: Plasma EDTA" />
+              <Input value={formData.subtype || ''} onChange={(e) => f('subtype', e.target.value)} placeholder="Ej: Plasma EDTA" className="bg-white" />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
                 <label className="text-xs font-bold text-gray-500 uppercase">Volumen</label>
-                <Input type="number" value={formData.volume || ''} onChange={(e) => f('volume', e.target.value)} placeholder="0.0" />
+                <Input type="number" value={formData.volume || ''} onChange={(e) => f('volume', e.target.value)} placeholder="0.0" className="bg-white" />
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-bold text-gray-500 uppercase">Unidad</label>
-                <select value={formData.units || ''} onChange={(e) => f('units', e.target.value)} className="w-full p-2 border rounded-lg text-sm">
+                <select value={formData.units || ''} onChange={(e) => f('units', e.target.value)} className="w-full p-2 border rounded-lg text-sm bg-white text-gray-900">
                   <option value="">Unidad</option>
                   {UNITS.map(u => <option key={u} value={u}>{u}</option>)}
                 </select>
@@ -352,15 +345,15 @@ export function SamplesPage() {
             </div>
             <div className="space-y-1">
               <label className="text-xs font-bold text-gray-500 uppercase">Concentración</label>
-              <Input value={formData.concentration || ''} onChange={(e) => f('concentration', e.target.value)} placeholder="Ej: 50 ng/µL" />
+              <Input value={formData.concentration || ''} onChange={(e) => f('concentration', e.target.value)} placeholder="Ej: 50 ng/µL" className="bg-white" />
             </div>
             <div className="space-y-1">
               <label className="text-xs font-bold text-gray-500 uppercase">Máx. Descongelaciones</label>
-              <Input type="number" value={formData.max_thaws || ''} onChange={(e) => f('max_thaws', e.target.value)} />
+              <Input type="number" value={formData.max_thaws || ''} onChange={(e) => f('max_thaws', e.target.value)} className="bg-white" />
             </div>
             <div className="space-y-1 col-span-2">
               <label className="text-xs font-bold text-gray-500 uppercase">Notas</label>
-              <Input value={formData.notes || ''} onChange={(e) => f('notes', e.target.value)} placeholder="Observaciones adicionales..." />
+              <Input value={formData.notes || ''} onChange={(e) => f('notes', e.target.value)} placeholder="Observaciones adicionales..." className="bg-white" />
             </div>
           </div>
 
@@ -371,7 +364,6 @@ export function SamplesPage() {
             <Button 
               onClick={() => {
                 const ids = showBulkDialog ? Array.from(selected) : [editingSample!.id];
-                // Limpiar campos vacíos en edición masiva para no sobreescribir con null
                 const updates = { ...formData };
                 if (showBulkDialog) {
                   Object.keys(updates).forEach(key => {
