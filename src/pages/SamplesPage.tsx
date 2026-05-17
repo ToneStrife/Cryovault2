@@ -26,11 +26,6 @@ const STATUS_BADGE: Record<string, string> = {
   contaminated: 'bg-red-900/20 text-red-800',
 };
 
-const STATUS_DOT: Record<string, string> = {
-  active: 'bg-green-500', used: 'bg-yellow-400', discarded: 'bg-red-500',
-  archived: 'bg-gray-400', contaminated: 'bg-red-900',
-};
-
 const SAMPLE_TYPES: SampleType[] = ['tissue', 'blood', 'serum', 'plasma', 'urine', 'csf', 'saliva', 'dna', 'rna', 'protein', 'other'];
 const STATUSES: SampleStatus[] = ['active', 'used', 'discarded', 'archived', 'contaminated'];
 
@@ -61,7 +56,6 @@ export function SamplesPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState<Filters>(emptyFilters);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [showDialog, setShowDialog] = useState(false);
   const [editTarget, setEditTarget] = useState<Sample | null>(null);
   const [form, setForm] = useState<SampleFormData>(emptyForm);
@@ -78,6 +72,12 @@ export function SamplesPage() {
     },
     enabled: !!user,
   });
+
+  const openCreate = () => {
+    setEditTarget(null);
+    setForm(emptyForm);
+    setShowDialog(true);
+  };
 
   const filtered = useMemo(() => {
     const q = filters.search.toLowerCase();
@@ -109,7 +109,6 @@ export function SamplesPage() {
     if (bulkActionType === 'status') updates = { status: bulkValue };
     else if (bulkActionType === 'project') updates = { project: bulkValue };
     else if (bulkActionType === 'volume') updates = { volume: parseFloat(bulkValue) };
-    else if (bulkActionType === 'thaw') updates = { thaw_count: supabase.rpc('increment_thaw', { ids }) }; // Needs SQL function
     
     bulkMutation.mutate({ ids, updates });
   };
@@ -137,8 +136,6 @@ export function SamplesPage() {
           </div>
         )}
 
-        {/* ... existing table code ... */}
-
         <Dialog open={showBulkDialog} onOpenChange={setShowBulkDialog}>
             <DialogContent>
                 <DialogHeader><DialogTitle>Acción masiva: {bulkActionType}</DialogTitle></DialogHeader>
@@ -150,5 +147,3 @@ export function SamplesPage() {
     </AppLayout>
   );
 }
-
-// ... rest of the helper functions
