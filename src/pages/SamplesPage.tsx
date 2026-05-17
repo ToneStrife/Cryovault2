@@ -453,9 +453,8 @@ export function SamplesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((s: any) => (
-                    <tr key={s.id} className={`border-b border-gray-50 hover:bg-blue-50/20 transition-colors ${s.deleted_at ? 'opacity-60' : ''}`}>
-                      <td className="px-4 py-3">
+                    <tr key={s.id} onClick={() => openEdit(s)} className={`border-b border-gray-50 hover:bg-blue-50/20 transition-colors cursor-pointer ${s.deleted_at ? 'opacity-60' : ''}`}>
+                      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                         <button onClick={() => toggleSelect(s.id)}>
                           {selected.has(s.id)
                             ? <CheckSquare className="w-4 h-4 text-blue-600" />
@@ -489,7 +488,7 @@ export function SamplesPage() {
                           {STATUS_LABEL[s.status] || s.status}
                         </span>
                       </td>
-                      <td className="px-3 py-3">
+                      <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center gap-1">
                           {!s.deleted_at && (
                             <button
@@ -525,7 +524,6 @@ export function SamplesPage() {
                         </div>
                       </td>
                     </tr>
-                  ))}
                 </tbody>
               </table>
             </div>
