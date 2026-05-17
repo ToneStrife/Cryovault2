@@ -135,11 +135,15 @@ function parseFileToRows(file: File): Promise<Record<string, string>[]> {
 interface SampleFormData {
   sample_code: string;
   patient_code: string;
+  subject_code: string;
   project: string;
   sample_type: SampleType;
   subtype: string;
   volume: string;
+  concentration: string;
   units: UnitType;
+  collection_date: string;
+  freeze_date: string;
   status: SampleStatus;
   max_thaws: string;
   notes: string;
@@ -148,11 +152,15 @@ interface SampleFormData {
 const emptyForm: SampleFormData = {
   sample_code: '',
   patient_code: '',
+  subject_code: '',
   project: '',
   sample_type: 'blood',
   subtype: '',
   volume: '',
+  concentration: '',
   units: 'mL',
+  collection_date: '',
+  freeze_date: '',
   status: 'active',
   max_thaws: '3',
   notes: '',
@@ -187,7 +195,6 @@ export function BoxDetailPage() {
   const [showQrDialog, setShowQrDialog] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [isEditingSample, setIsEditingSample] = useState(false);
-  const [importTab, setImportTab] = useState<'upload' | 'template'>('upload');
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [importPreview, setImportPreview] = useState<ImportPreview | null>(null);
   const [importLoading, setImportLoading] = useState(false);
@@ -216,11 +223,15 @@ export function BoxDetailPage() {
       const payload = {
         sample_code: data.sample_code.trim(),
         patient_code: data.patient_code.trim() || null,
+        subject_code: data.subject_code.trim() || null,
         project: data.project.trim() || null,
         sample_type: data.sample_type,
         subtype: data.subtype.trim() || null,
         volume: data.volume ? parseFloat(data.volume) : null,
+        concentration: data.concentration.trim() || null,
         units: data.units,
+        collection_date: data.collection_date.trim() || null,
+        freeze_date: data.freeze_date.trim() || null,
         status: data.status,
         max_thaws: parseInt(data.max_thaws) || 3,
         notes: data.notes.trim() || null,
@@ -568,6 +579,22 @@ export function BoxDetailPage() {
     const existing = sampleMap[`${row}_${col}`];
     if (existing) {
       setSelectedSample(existing);
+      setForm({
+        sample_code: existing.sample_code,
+        patient_code: existing.patient_code || '',
+        subject_code: (existing as any).subject_code || '',
+        project: existing.project || '',
+        sample_type: existing.sample_type as SampleType,
+        subtype: existing.subtype || '',
+        volume: existing.volume !== null ? String(existing.volume) : '',
+        concentration: (existing as any).concentration || '',
+        units: existing.units as UnitType,
+        collection_date: existing.collection_date || '',
+        freeze_date: existing.freeze_date || '',
+        status: existing.status as SampleStatus,
+        max_thaws: String(existing.max_thaws),
+        notes: existing.notes || '',
+      });
       setShowDetailDialog(true);
     } else {
       setSelectedCell({ row, col });
@@ -1292,170 +1319,74 @@ export function BoxDetailPage() {
               </div>
 
               {/* Edit Form */}
-              {isEditingSample ? (
-                <div className="space-y-4">
-                  {formError && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg p-3">{formError}</p>}
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1 col-span-2">
-                      <label className="text-sm font-medium text-gray-700">Código de muestra *</label>
-                      <Input value={form.sample_code} onChange={(e) => f('sample_code', e.target.value)} className="border-gray-300 font-mono" />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-sm font-medium text-gray-700">Código paciente</label>
-                      <Input value={form.patient_code} onChange={(e) => f('patient_code', e.target.value)} className="border-gray-300" />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-sm font-medium text-gray-700">Proyecto</label>
-                      <Input value={form.project} onChange={(e) => f('project', e.target.value)} className="border-gray-300" />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1">
-                      <label className="text-sm font-medium text-gray-700">Tipo *</label>
-                      <select value={form.sample_type} onChange={(e) => f('sample_type', e.target.value)} className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm">
-                        {SAMPLE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-                      </select>
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-sm font-medium text-gray-700">Estado</label>
-                      <select value={form.status} onChange={(e) => f('status', e.target.value)} className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm">
-                        {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s] || s}</option>)}
-                      </select>
-                    </div>
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-sm font-medium text-gray-700">Notas</label>
-                    <Input value={form.notes} onChange={(e) => f('notes', e.target.value)} className="border-gray-300" />
-                  </div>
+            {/* Sample Detail Dialog Content */}
+            <div className="space-y-4">
+              {formError && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg p-3">{formError}</p>}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1 col-span-2">
+                  <label className="text-sm font-medium text-gray-700">Código de muestra *</label>
+                  <Input value={form.sample_code} onChange={(e) => f('sample_code', e.target.value)} className="border-gray-300 font-mono" />
                 </div>
-              ) : (
-                <>
-                  {/* View Details */}
-                  <div className="grid grid-cols-2 gap-2 text-sm">
-                    {[
-                      { label: 'Tipo', value: selectedSample.sample_type },
-                      { label: 'Subtipo', value: selectedSample.subtype || '—' },
-                      { label: 'Paciente', value: selectedSample.patient_code || '—' },
-                      { label: 'Sujeto', value: (selectedSample as any).subject_code || '—' },
-                      { label: 'Proyecto', value: selectedSample.project || '—' },
-                      { label: 'Laboratorio', value: selectedSample.laboratory || '—' },
-                      { label: 'Volumen', value: selectedSample.volume !== null ? `${selectedSample.volume} ${selectedSample.units}` : '—' },
-                      { label: 'Concentración', value: (selectedSample as any).concentration ? `${(selectedSample as any).concentration}` : '—' },
-                      { label: 'Fecha extracción', value: selectedSample.collection_date || '—' },
-                      { label: 'Fecha congelación', value: selectedSample.freeze_date || '—' },
-                    ].map(({ label, value }) => (
-                      <div key={label} className="bg-gray-50 rounded-lg p-2.5">
-                        <p className="text-gray-400 text-xs mb-0.5">{label}</p>
-                        <p className="text-gray-900 capitalize font-medium text-sm">{value}</p>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Thaw progress */}
-                  <div className="bg-gray-50 rounded-lg p-3">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <p className="text-xs text-gray-500 font-medium">Descongelaciones</p>
-                      <p className="text-xs font-mono text-gray-700">{selectedSample.thaw_count} / {selectedSample.max_thaws}</p>
-                    </div>
-                    <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all ${selectedSample.thaw_count >= selectedSample.max_thaws ? 'bg-red-500' : selectedSample.thaw_count >= selectedSample.max_thaws * 0.7 ? 'bg-yellow-400' : 'bg-green-500'}`}
-                        style={{ width: `${Math.min((selectedSample.thaw_count / selectedSample.max_thaws) * 100, 100)}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  {selectedSample.notes && (
-                    <div className="bg-gray-50 rounded-lg p-3">
-                      <p className="text-xs text-gray-400 mb-1">Notas</p>
-                      <p className="text-gray-700 text-sm">{selectedSample.notes}</p>
-                    </div>
-                  )}
-
-                  {/* Created info */}
-                  <p className="text-xs text-gray-400">
-                    Registrada: {new Date(selectedSample.created_at).toLocaleString('es-ES')}
-                    {selectedSample.updated_at !== selectedSample.created_at && (
-                      <> · Actualizada: {new Date(selectedSample.updated_at).toLocaleString('es-ES')}</>
-                    )}
-                  </p>
-                </>
-              )}
-
-
-              <div className="flex flex-wrap gap-2 pt-1">
-                {!isEditingSample ? (
-                  <>
-                    <Button variant="outline" onClick={() => setShowDetailDialog(false)} className="border-gray-300 text-gray-700">Cerrar</Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        setIsEditingSample(true);
-                        setForm({
-                          sample_code: selectedSample.sample_code,
-                          patient_code: selectedSample.patient_code || '',
-                          project: selectedSample.project || '',
-                          sample_type: selectedSample.sample_type as SampleType,
-                          subtype: selectedSample.subtype || '',
-                          volume: selectedSample.volume !== null ? String(selectedSample.volume) : '',
-                          units: selectedSample.units as UnitType,
-                          status: selectedSample.status as SampleStatus,
-                          max_thaws: String(selectedSample.max_thaws),
-                          notes: selectedSample.notes || '',
-                        });
-                        setFormError('');
-                      }}
-                      className="border-blue-200 text-blue-600 hover:bg-blue-50"
-                    >
-                      <Pencil className="w-4 h-4 mr-2" /> Editar
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        if (confirm(`¿Sacar muestra ${selectedSample.sample_code}? Se marcará como "en uso" y se añadirá una descongelación.`)) {
-                          sacarMuestraMutation.mutate(selectedSample);
-                        }
-                      }}
-                      disabled={sacarMuestraMutation.isPending}
-                      className="border-amber-200 text-amber-600 hover:bg-amber-50"
-                    >
-                      <ArrowUpFromLine className="w-4 h-4 mr-2" /> Sacar
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        if (confirm('¿Quitar muestra de esta posición? La muestra se mantendrá en el inventario sin posición asignada.')) {
-                          removeSampleMutation.mutate(selectedSample.id);
-                        }
-                      }}
-                      disabled={removeSampleMutation.isPending}
-                      className="border-red-200 text-red-500 hover:bg-red-50 ml-auto"
-                    >
-                      <X className="w-4 h-4 mr-2" /> Quitar posición
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        setIsEditingSample(false);
-                        setFormError('');
-                      }}
-                      className="border-gray-300 text-gray-700"
-                    >
-                      Cancelar
-                    </Button>
-                    <Button
-                      onClick={() => editSampleMutation.mutate(form)}
-                      disabled={editSampleMutation.isPending}
-                      className="bg-blue-600 text-white hover:bg-blue-700"
-                    >
-                      <Save className="w-4 h-4 mr-2" /> Guardar
-                    </Button>
-                  </>
-                )}
+                <div className="space-y-1">
+                  <label className="text-sm font-medium text-gray-700">Código paciente</label>
+                  <Input value={form.patient_code} onChange={(e) => f('patient_code', e.target.value)} className="border-gray-300" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-sm font-medium text-gray-700">Sujeto</label>
+                  <Input value={form.subject_code} onChange={(e) => f('subject_code', e.target.value)} className="border-gray-300" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-sm font-medium text-gray-700">Proyecto</label>
+                  <Input value={form.project} onChange={(e) => f('project', e.target.value)} className="border-gray-300" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-sm font-medium text-gray-700">Concentración</label>
+                  <Input value={form.concentration} onChange={(e) => f('concentration', e.target.value)} className="border-gray-300" />
+                </div>
               </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div className="space-y-1 col-span-2">
+                  <label className="text-sm font-medium text-gray-700">Volumen</label>
+                  <Input type="number" value={form.volume} onChange={(e) => f('volume', e.target.value)} className="border-gray-300" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-sm font-medium text-gray-700">Unidad</label>
+                  <select value={form.units} onChange={(e) => f('units', e.target.value)} className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm">
+                    {UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-sm font-medium text-gray-700">Tipo *</label>
+                  <select value={form.sample_type} onChange={(e) => f('sample_type', e.target.value)} className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm">
+                    {SAMPLE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-sm font-medium text-gray-700">Estado</label>
+                  <select value={form.status} onChange={(e) => f('status', e.target.value)} className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm">
+                    {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s] || s}</option>)}
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-sm font-medium text-gray-700">Fecha extracción</label>
+                  <Input type="date" value={form.collection_date} onChange={(e) => f('collection_date', e.target.value)} className="border-gray-300" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-sm font-medium text-gray-700">Fecha congelación</label>
+                  <Input type="date" value={form.freeze_date} onChange={(e) => f('freeze_date', e.target.value)} className="border-gray-300" />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <label className="text-sm font-medium text-gray-700">Notas</label>
+                <Input value={form.notes} onChange={(e) => f('notes', e.target.value)} className="border-gray-300" />
+              </div>
+              <div className="flex gap-3 pt-2">
+                <Button variant="outline" onClick={() => setShowDetailDialog(false)} className="flex-1">Cancelar</Button>
+                <Button onClick={() => editSampleMutation.mutate(form)} className="flex-1 bg-blue-600 text-white hover:bg-blue-700">Guardar</Button>
+              </div>
+            </div>
 
             </div>
           )}
