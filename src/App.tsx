@@ -10,6 +10,7 @@ import { BoxDetailPage } from '@/pages/BoxDetailPage';
 import { SamplesPage } from '@/pages/SamplesPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { BoxesPage } from '@/pages/BoxesPage';
+import { ReportsPage } from '@/pages/ReportsPage';
 import './App.css';
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -91,6 +92,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <SamplesPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/reports"
+        element={
+          <ProtectedRoute>
+            <ReportsPage />
           </ProtectedRoute>
         }
       />

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
-import { LayoutGrid, FlaskConical, Search, ChartBar as BarChart3, Settings, Users, LogOut, Menu, X, Snowflake, Package2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { LayoutGrid, FlaskConical, ChartBar as BarChart3, Settings, Users, LogOut, Menu, X, Snowflake, Package2, ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -12,14 +12,12 @@ const menuItems = [
   { label: 'Freezers', href: '/freezers', icon: Snowflake },
   { label: 'Cajas', href: '/boxes', icon: Package2 },
   { label: 'Muestras', href: '/samples', icon: FlaskConical },
-  { label: 'Búsqueda', href: '/search', icon: Search },
   { label: 'Informes', href: '/reports', icon: BarChart3 },
   { label: 'Ajustes', href: '/settings', icon: Settings },
   { label: 'Usuarios', href: '/users', icon: Users },
 ];
 
 function getActiveItem(pathname: string) {
-  // Box detail pages should highlight "Cajas"
   if (pathname.includes('/box/')) return '/boxes';
   for (const item of menuItems) {
     if (pathname === item.href || pathname.startsWith(item.href + '/')) {
@@ -29,19 +27,15 @@ function getActiveItem(pathname: string) {
   return null;
 }
 
-// SVG Logo
 function CryoVaultLogo({ size = 36 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
       <rect width="36" height="36" rx="9" fill="url(#cv_grad)" />
-      {/* Snowflake arms */}
       <line x1="18" y1="7" x2="18" y2="29" stroke="white" strokeWidth="2.2" strokeLinecap="round" />
       <line x1="7" y1="18" x2="29" y2="18" stroke="white" strokeWidth="2.2" strokeLinecap="round" />
       <line x1="10.5" y1="10.5" x2="25.5" y2="25.5" stroke="white" strokeWidth="2.2" strokeLinecap="round" />
       <line x1="25.5" y1="10.5" x2="10.5" y2="25.5" stroke="white" strokeWidth="2.2" strokeLinecap="round" />
-      {/* Center dot */}
       <circle cx="18" cy="18" r="2.5" fill="white" />
-      {/* Arm tips */}
       <circle cx="18" cy="7.5" r="1.5" fill="white" />
       <circle cx="18" cy="28.5" r="1.5" fill="white" />
       <circle cx="7.5" cy="18" r="1.5" fill="white" />
@@ -74,7 +68,6 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   return (
     <div className="h-screen flex bg-gray-50 overflow-hidden">
-      {/* ── DESKTOP SIDEBAR ── */}
       <aside
         className={`
           hidden lg:flex flex-shrink-0 flex-col
@@ -82,7 +75,6 @@ export function AppLayout({ children }: AppLayoutProps) {
           bg-white border-r border-gray-200 transition-all duration-300
         `}
       >
-        {/* Logo */}
         <div className="px-4 py-5 border-b border-gray-100 flex items-center gap-3 min-h-[64px]">
           <Link to="/dashboard" className="flex items-center gap-3 min-w-0">
             <CryoVaultLogo size={36} />
@@ -92,7 +84,6 @@ export function AppLayout({ children }: AppLayoutProps) {
           </Link>
         </div>
 
-        {/* Nav */}
         <nav className="flex-1 py-4 px-2 space-y-0.5 overflow-y-auto">
           {menuItems.map(({ label, href, icon: Icon }) => {
             const isActive = activeHref === href;
@@ -116,7 +107,6 @@ export function AppLayout({ children }: AppLayoutProps) {
           })}
         </nav>
 
-        {/* User */}
         <div className="px-2 py-4 border-t border-gray-100 space-y-2">
           {sidebarOpen && (
             <div className="px-3 py-2 rounded-lg bg-gray-50">
@@ -137,7 +127,6 @@ export function AppLayout({ children }: AppLayoutProps) {
           </button>
         </div>
 
-        {/* Collapse toggle */}
         <button
           onClick={() => setSidebarOpen(!sidebarOpen)}
           className="absolute bottom-24 -right-3 z-10 bg-white border border-gray-200 shadow-sm p-1 rounded-full text-gray-400 hover:text-gray-600 transition-colors hidden lg:flex items-center justify-center"
@@ -147,11 +136,8 @@ export function AppLayout({ children }: AppLayoutProps) {
         </button>
       </aside>
 
-      {/* ── MAIN CONTENT ── */}
       <div className="flex-1 flex flex-col overflow-hidden min-w-0">
-        {/* Top header */}
         <header className="bg-white border-b border-gray-200 px-4 lg:px-8 py-3.5 flex items-center justify-between flex-shrink-0 h-16">
-          {/* Mobile hamburger */}
           <button
             onClick={() => setMobileMenuOpen(true)}
             className="lg:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100"
@@ -160,9 +146,7 @@ export function AppLayout({ children }: AppLayoutProps) {
           </button>
 
           <div className="flex items-center gap-3">
-            {/* Desktop: breadcrumb title */}
             <h1 className="text-base font-semibold text-gray-800 hidden lg:block">{activeLabel}</h1>
-            {/* Mobile: logo */}
             <div className="flex items-center gap-2 lg:hidden">
               <CryoVaultLogo size={28} />
               <span className="font-bold text-gray-900 text-sm">CryoVault</span>
@@ -176,13 +160,11 @@ export function AppLayout({ children }: AppLayoutProps) {
           </div>
         </header>
 
-        {/* Content */}
         <main className="flex-1 overflow-auto bg-gray-50 pb-16 lg:pb-0">
           {children}
         </main>
       </div>
 
-      {/* ── MOBILE BOTTOM TAB BAR ── */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 flex items-center justify-around px-1 safe-area-inset-bottom">
         {menuItems.slice(0, 5).map(({ label, href, icon: Icon }) => {
           const isActive = activeHref === href;
@@ -199,7 +181,6 @@ export function AppLayout({ children }: AppLayoutProps) {
             </Link>
           );
         })}
-        {/* "More" opens mobile drawer */}
         <button
           onClick={() => setMobileMenuOpen(true)}
           className="flex flex-col items-center gap-0.5 py-2 px-2 min-w-[52px] rounded-lg text-gray-400 hover:text-gray-600 transition-colors"
@@ -209,7 +190,6 @@ export function AppLayout({ children }: AppLayoutProps) {
         </button>
       </nav>
 
-      {/* ── MOBILE SLIDE-IN DRAWER ── */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setMobileMenuOpen(false)} />

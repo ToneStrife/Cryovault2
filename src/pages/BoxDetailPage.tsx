@@ -1,7 +1,6 @@
-import { useState, useMemo, useRef, useCallback } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import * as XLSX from 'xlsx';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { AppLayout } from '@/components/AppLayout';
@@ -13,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Plus, X, Pencil, Download, Archive, Chrome as Home, UserPlus, LayoutGrid, ChevronRight, QrCode, Printer, Check, FileText, Table2, Save, Image, FlaskConical, ClipboardPaste, ArrowUpFromLine, Upload, Edit3, Trash2 } from 'lucide-react';
+import { Plus, X, Pencil, Chrome as Home, UserPlus, LayoutGrid, ChevronRight, QrCode, FlaskConical, ArrowUpFromLine, Edit3, Trash2, Table2 } from 'lucide-react';
 import type { Box, Sample, SampleType, SampleStatus, UnitType, Rack } from '@/types';
 
 const SAMPLE_TYPES: SampleType[] = [
@@ -42,22 +41,6 @@ const STATUS_BADGE: Record<string, string> = {
   archived: 'bg-gray-100 text-gray-600',
   contaminated: 'bg-red-900/20 text-red-800',
 };
-
-interface SpreadsheetRow {
-  _id: string | null;
-  _dirty: boolean;
-  _new: boolean;
-  position_label: string;
-  sample_code: string;
-  patient_code: string;
-  project: string;
-  sample_type: string;
-  subtype: string;
-  status: string;
-  volume: string;
-  units: string;
-  notes: string;
-}
 
 function positionLabel(row: number, col: number): string {
   return `${String.fromCharCode(64 + row)}${col}`;
@@ -97,14 +80,12 @@ const emptyForm: SampleFormData = {
   notes: '',
 };
 
-type ViewMode = 'grid' | 'spreadsheet';
-
 export function BoxDetailPage() {
   const { freezerId, boxId } = useParams<{ freezerId: string; boxId: string }>();
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [viewMode, setViewMode] = useState<'grid' | 'spreadsheet'>('grid');
   const [selectedCell, setSelectedCell] = useState<{ row: number; col: number } | null>(null);
   const [selectedSample, setSelectedSample] = useState<Sample | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -482,47 +463,96 @@ export function BoxDetailPage() {
         </div>
       </div>
 
-      {/* BULK EDIT DIALOG */}
+      {/* BULK EDIT DIALOG - SYNCED WITH SAMPLESPAGE */}
       <Dialog open={showBulkEditDialog} onOpenChange={setShowBulkEditDialog}>
-        <DialogContent className="bg-white border-gray-200 text-gray-900 max-w-md">
-          <DialogHeader><DialogTitle>Edición masiva ({selectedIds.size} muestras)</DialogTitle></DialogHeader>
-          <div className="space-y-4 mt-4">
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-gray-500 uppercase">Estado</label>
-              <select value={formData.status || ''} onChange={(e) => fb('status', e.target.value)} className="w-full p-2 border rounded-lg text-sm bg-white text-gray-900">
+        <DialogContent className="max-w-2xl bg-white text-gray-900 max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-xl">
+              <Edit3 className="w-6 h-6 text-blue-600" /> Edición Masiva ({selectedIds.size} muestras)
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-6">
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Paciente</label>
+              <Input value={formData.patient_code || ''} onChange={(e) => fb('patient_code', e.target.value)} placeholder="Código paciente" className="bg-white" />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Sujeto</label>
+              <Input value={(formData as any).subject_code || ''} onChange={(e) => fb('subject_code', e.target.value)} placeholder="Código sujeto" className="bg-white" />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Proyecto</label>
+              <Input value={formData.project || ''} onChange={(e) => fb('project', e.target.value)} placeholder="Nombre del proyecto" className="bg-white" />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Estado</label>
+              <select value={formData.status || ''} onChange={(e) => fb('status', e.target.value)} className="w-full p-2 border rounded-lg text-sm bg-white text-gray-900 h-10">
                 <option value="">Sin cambios</option>
                 {STATUSES.map(s => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
               </select>
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-gray-500 uppercase">Proyecto</label>
-              <Input value={formData.project || ''} onChange={(e) => fb('project', e.target.value)} placeholder="Nombre del proyecto" className="bg-white" />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-gray-500 uppercase">Tipo de muestra</label>
-              <select value={formData.sample_type || ''} onChange={(e) => fb('sample_type', e.target.value)} className="w-full p-2 border rounded-lg text-sm bg-white text-gray-900">
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Tipo de muestra</label>
+              <select value={formData.sample_type || ''} onChange={(e) => fb('sample_type', e.target.value)} className="w-full p-2 border rounded-lg text-sm bg-white text-gray-900 h-10">
                 <option value="">Sin cambios</option>
                 {SAMPLE_TYPES.map(t => <option key={t} value={t}>{t.toUpperCase()}</option>)}
               </select>
             </div>
-            <div className="flex gap-3 pt-4">
-              <Button variant="outline" onClick={() => setShowBulkEditDialog(false)} className="flex-1">Cancelar</Button>
-              <Button 
-                onClick={() => {
-                  const updates = { ...formData };
-                  Object.keys(updates).forEach(key => {
-                    if (updates[key as keyof Sample] === '' || updates[key as keyof Sample] === undefined) {
-                      delete updates[key as keyof Sample];
-                    }
-                  });
-                  bulkUpdateMutation.mutate({ ids: Array.from(selectedIds), updates });
-                }} 
-                disabled={bulkUpdateMutation.isPending}
-                className="flex-1 bg-blue-600 text-white"
-              >
-                {bulkUpdateMutation.isPending ? 'Guardando...' : 'Guardar cambios'}
-              </Button>
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Subtipo</label>
+              <Input value={formData.subtype || ''} onChange={(e) => fb('subtype', e.target.value)} placeholder="Ej: Plasma EDTA" className="bg-white" />
             </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Volumen</label>
+                <Input type="number" value={formData.volume || ''} onChange={(e) => fb('volume', e.target.value)} placeholder="0.0" className="bg-white" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Unidad</label>
+                <select value={formData.units || ''} onChange={(e) => fb('units', e.target.value)} className="w-full p-2 border rounded-lg text-sm bg-white text-gray-900 h-10">
+                  <option value="">Unidad</option>
+                  {UNITS.map(u => <option key={u} value={u}>{u}</option>)}
+                </select>
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Concentración</label>
+              <Input value={(formData as any).concentration || ''} onChange={(e) => fb('concentration', e.target.value)} placeholder="Ej: 50 ng/µL" className="bg-white" />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Máx. Descongelaciones</label>
+              <Input type="number" value={formData.max_thaws || ''} onChange={(e) => fb('max_thaws', e.target.value)} className="bg-white" />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Fecha Recolección</label>
+              <Input type="date" value={formData.collection_date || ''} onChange={(e) => fb('collection_date', e.target.value)} className="bg-white" />
+            </div>
+            <div className="space-y-1.5 col-span-2">
+              <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Notas</label>
+              <Input value={formData.notes || ''} onChange={(e) => fb('notes', e.target.value)} placeholder="Observaciones adicionales..." className="bg-white" />
+            </div>
+          </div>
+
+          <div className="flex gap-3 mt-8 pt-5 border-t border-gray-100">
+            <Button variant="outline" onClick={() => setShowBulkEditDialog(false)} className="flex-1 h-11">
+              Cancelar
+            </Button>
+            <Button 
+              onClick={() => {
+                const updates = { ...formData };
+                Object.keys(updates).forEach(key => {
+                  if (updates[key as keyof Sample] === '' || updates[key as keyof Sample] === undefined) {
+                    delete updates[key as keyof Sample];
+                  }
+                });
+                bulkUpdateMutation.mutate({ ids: Array.from(selectedIds), updates });
+              }} 
+              disabled={bulkUpdateMutation.isPending}
+              className="flex-1 bg-blue-600 hover:bg-blue-700 text-white h-11 shadow-sm"
+            >
+              {bulkUpdateMutation.isPending ? 'Guardando...' : 'Guardar cambios'}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
